@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ direction.name }} — KnowledgeTest{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'home' %}">Каталог</a></li><li class="breadcrumb-item active">{{ direction.name }}</li></ol></nav>
+<h1 class="h2">{{ direction.name }}</h1>
+{% if direction.description %}<p class="text-secondary">{{ direction.description }}</p>{% endif %}
+<h2 class="h5 mt-4">Предметы</h2>
+{% if subjects %}
+  <div class="list-group">
+    {% for subject in subjects %}
+      <a class="list-group-item list-group-item-action" href="{% url 'subject_detail' subject.id %}">
+        <div class="fw-semibold">{{ subject.name }}</div>
+        {% if subject.description %}<small class="text-secondary">{{ subject.description|truncatewords:20 }}</small>{% endif %}
+      </a>
+    {% endfor %}
+  </div>
+{% else %}<p class="text-secondary">В этом направлении пока нет активных предметов.</p>{% endif %}
+{% endblock %}
