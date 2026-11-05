@@ -1,5 +1,5 @@
 from django.db import models
-from django.core.exceptions import ValidationError
+
 
 class Direction(models.Model):
     name = models.CharField("Название направления", max_length=150, unique=True)

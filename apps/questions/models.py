@@ -1,6 +1,8 @@
-from django.db import models
 from django.core.exceptions import ValidationError
+from django.db import models
+
 from apps.catalog.models import Topic
+
 
 class Tag(models.Model):
     name = models.CharField("Название тега", max_length=50, unique=True)
