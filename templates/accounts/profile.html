@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Профиль — KnowledgeTest{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+          <div>
+            <h1 class="h3 mb-1">Профиль</h1>
+            <p class="text-secondary mb-0">Данные учётной записи и краткая статистика.</p>
+          </div>
+          <a class="btn btn-outline-primary" href="{% url 'password_change' %}"><i class="bi bi-key me-1"></i>Сменить пароль</a>
+        </div>
+
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Имя пользователя</dt>
+          <dd class="col-sm-8">{{ user.get_username }}</dd>
+          <dt class="col-sm-4">Email</dt>
+          <dd class="col-sm-8">{{ user.email|default:"—" }}</dd>
+          <dt class="col-sm-4">Роль</dt>
+          <dd class="col-sm-8">{% if user.is_staff %}Администратор{% else %}Пользователь{% endif %}</dd>
+          <dt class="col-sm-4">Дата регистрации</dt>
+          <dd class="col-sm-8">{{ user.date_joined|date:"d.m.Y H:i" }}</dd>
+          <dt class="col-sm-4">Последний вход</dt>
+          <dd class="col-sm-8">{{ user.last_login|date:"d.m.Y H:i"|default:"—" }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="row g-3 mt-1">
+      <div class="col-6 col-md-3">
+        <div class="card stat-card shadow-sm">
+          <div class="card-body">
+            <div class="stat-value">{{ stats.total_attempts }}</div>
+            <div class="stat-label">Ответов</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card stat-card shadow-sm" style="border-left-color:#198754">
+          <div class="card-body">
+            <div class="stat-value">{{ stats.correct_percent }}%</div>
+            <div class="stat-label">Правильных</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card stat-card shadow-sm" style="border-left-color:#dc3545">
+          <div class="card-body">
+            <div class="stat-value">{{ stats.mistake_count }}</div>
+            <div class="stat-label">Ошибок</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card stat-card shadow-sm" style="border-left-color:#fd7e14">
+          <div class="card-body">
+            <div class="stat-value">{{ stats.review_count }}</div>
+            <div class="stat-label">К повторению</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

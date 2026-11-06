@@ -1,19 +1,52 @@
 {% extends "base.html" %}
 {% block title %}{{ topic.name }} — KnowledgeTest{% endblock %}
 {% block content %}
-<nav aria-label="breadcrumb"><ol class="breadcrumb">
-  <li class="breadcrumb-item"><a href="{% url 'home' %}">Каталог</a></li>
-  <li class="breadcrumb-item"><a href="{% url 'direction_detail' topic.subject.direction.id %}">{{ topic.subject.direction.name }}</a></li>
-  <li class="breadcrumb-item"><a href="{% url 'subject_detail' topic.subject.id %}">{{ topic.subject.name }}</a></li>
-  <li class="breadcrumb-item active">{{ topic.name }}</li>
-</ol></nav>
-<h1 class="h2">{{ topic.name }}</h1>
-{% if topic.description %}<p class="text-secondary">{{ topic.description }}</p>{% endif %}
-<div class="card mt-4">
-  <div class="card-body">
-    <h2 class="h5">Тестирование по разделу</h2>
-    <p class="text-secondary">Раздел выбран. На следующем этапе подключим запуск теста, настройки количества вопросов и режим обучения.</p>
-    <button class="btn btn-primary" type="button" disabled>Начать тестирование — скоро</button>
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'catalog_home' %}">Каталог</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'direction_detail' topic.subject.direction.id %}">{{ topic.subject.direction.name }}</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'subject_detail' topic.subject.id %}">{{ topic.subject.name }}</a></li>
+    <li class="breadcrumb-item active">{{ topic.name }}</li>
+  </ol>
+</nav>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+          <div>
+            <h1 class="h2 mb-1">{{ topic.name }}</h1>
+            <p class="text-secondary mb-0">{{ topic.subject.direction.name }} → {{ topic.subject.name }}</p>
+          </div>
+          <span class="badge badge-soft fs-6">{{ question_count }} вопросов</span>
+        </div>
+        {% if topic.description %}<p class="text-secondary mt-3 mb-0">{{ topic.description }}</p>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <h2 class="h5">Тестирование по разделу</h2>
+        <p class="text-secondary small">Выберите настройки и начните тест по вопросам этого раздела.</p>
+        {% if question_count %}
+          <a class="btn btn-primary w-100" href="{% url 'test_start' %}?mode=topic&direction={{ topic.subject.direction.id }}&subject={{ topic.subject.id }}&topic={{ topic.id }}">
+            <i class="bi bi-play-fill me-1"></i>Начать тестирование
+          </a>
+        {% else %}
+          <button class="btn btn-secondary w-100" type="button" disabled>В разделе нет активных вопросов</button>
+        {% endif %}
+        {% if user.is_staff %}
+          <a class="btn btn-outline-secondary w-100 mt-2" href="{% url 'export_topic' topic.id %}">
+            <i class="bi bi-download me-1"></i>Экспорт темы в XLSX
+          </a>
+          <a class="btn btn-outline-secondary w-100 mt-2" href="{% url 'admin:questions_question_changelist' %}?topic__id__exact={{ topic.id }}">
+            <i class="bi bi-gear me-1"></i>Вопросы в админке
+          </a>
+        {% endif %}
+      </div>
+    </div>
   </div>
 </div>
 {% endblock %}

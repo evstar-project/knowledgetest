@@ -1,24 +1,33 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.contrib.auth import views as auth_views
-from django.urls import path
+from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse
+from django.urls import include, path
+from django.views.static import serve
 
-from apps.catalog import views as catalog_views
+
+def health(request):
+    return HttpResponse("ok", content_type="text/plain")
+
+
+def protected_media(request, path):
+    return serve(request, path, document_root=settings.MEDIA_ROOT)
+
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path(
-        "accounts/login/",
-        auth_views.LoginView.as_view(template_name="registration/login.html"),
-        name="login",
-    ),
-    path("accounts/logout/", auth_views.LogoutView.as_view(), name="logout"),
-    path("", catalog_views.home, name="home"),
-    path("directions/<int:direction_id>/", catalog_views.direction_detail, name="direction_detail"),
-    path("subjects/<int:subject_id>/", catalog_views.subject_detail, name="subject_detail"),
-    path("topics/<int:topic_id>/", catalog_views.topic_detail, name="topic_detail"),
+    path("health/", health, name="health"),
+    path("accounts/", include("apps.accounts.urls")),
+    path("catalog/", include("apps.catalog.urls")),
+    path("tests/", include("apps.testing.urls")),
+    path("imports/", include("apps.imports.urls")),
+    path("", include("apps.progress.urls")),
 ]
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+else:
+    urlpatterns += [
+        path("media/<path:path>", login_required(protected_media), name="media"),
+    ]

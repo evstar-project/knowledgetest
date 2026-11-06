@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Страница не найдена — KnowledgeTest{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <div class="display-1 fw-bold text-secondary">404</div>
+  <h1 class="h3">Страница не найдена</h1>
+  <p class="text-secondary">Возможно, ссылка устарела или страница была удалена.</p>
+  <a class="btn btn-primary" href="{% url 'dashboard' %}">На главную</a>
+</div>
+{% endblock %}

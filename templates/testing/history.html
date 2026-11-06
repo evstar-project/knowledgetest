@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}История тестирований — KnowledgeTest{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <h1 class="h2 mb-1">История тестирований</h1>
+    <p class="text-secondary mb-0">Все завершённые и прерванные тесты.</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'test_start' %}"><i class="bi bi-plus-lg me-1"></i>Новый тест</a>
+</div>
+
+{% if sessions %}
+  <div class="card shadow-sm">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Дата</th>
+            <th>Режим</th>
+            <th>Область</th>
+            <th>Статус</th>
+            <th class="text-end">Результат</th>
+            <th class="text-end">Отвечено</th>
+            <th class="text-end">Время</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for session in sessions %}
+            <tr>
+              <td class="text-nowrap">{{ session.started_at|date:"d.m.Y H:i" }}</td>
+              <td>{{ session.get_mode_display }}</td>
+              <td class="text-secondary">{{ session.scope_label }}</td>
+              <td>
+                {% if session.status == 'completed' %}
+                  <span class="badge text-bg-success">Завершён</span>
+                {% elif session.status == 'abandoned' %}
+                  <span class="badge text-bg-warning">Прерван</span>
+                {% else %}
+                  <span class="badge text-bg-secondary">{{ session.get_status_display }}</span>
+                {% endif %}
+              </td>
+              <td class="text-end fw-semibold {% if session.score_percent >= 80 %}text-success{% elif session.score_percent >= 50 %}text-warning{% else %}text-danger{% endif %}">{{ session.score_percent }}%</td>
+              <td class="text-end">{{ session.answered_count }} / {{ session.total_questions }}</td>
+              <td class="text-end text-nowrap">{{ session.duration_display }}</td>
+              <td class="text-end">
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'test_result' session.pk %}">Открыть</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="card shadow-sm">
+    <div class="card-body text-center py-5">
+      <i class="bi bi-clock-history display-5 text-secondary d-block mb-3"></i>
+      <h2 class="h5">История пока пуста</h2>
+      <p class="text-secondary">Завершите первый тест, чтобы увидеть его здесь.</p>
+      <a class="btn btn-primary" href="{% url 'test_start' %}">Начать тест</a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

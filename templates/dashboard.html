@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Мой прогресс — KnowledgeTest{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <h1 class="h2 mb-1">Мой прогресс</h1>
+    <p class="text-secondary mb-0">Здравствуйте, {{ user.get_username }}. Продолжайте обучение или начните новый тест.</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'test_start' %}">
+    <i class="bi bi-play-fill me-1"></i>Начать тест
+  </a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card shadow-sm">
+      <div class="card-body">
+        <div class="stat-value">{{ stats.total_attempts }}</div>
+        <div class="stat-label">Пройдено вопросов</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card shadow-sm" style="border-left-color:#198754">
+      <div class="card-body">
+        <div class="stat-value">{{ stats.correct_percent }}%</div>
+        <div class="stat-label">Правильных ответов</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <a class="text-decoration-none" href="{% url 'mistakes' %}">
+      <div class="card stat-card shadow-sm h-100" style="border-left-color:#dc3545">
+        <div class="card-body">
+          <div class="stat-value text-dark">{{ stats.mistake_count }}</div>
+          <div class="stat-label">В работе над ошибками</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-lg-3">
+    <a class="text-decoration-none" href="{% url 'review' %}">
+      <div class="card stat-card shadow-sm h-100" style="border-left-color:#fd7e14">
+        <div class="card-body">
+          <div class="stat-value text-dark">{{ stats.review_count }}</div>
+          <div class="stat-label">Пора повторить</div>
+        </div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-primary" href="{% url 'test_start' %}?mode=learning"><i class="bi bi-lightbulb me-1"></i>Обучение</a>
+      <a class="btn btn-outline-primary" href="{% url 'test_start' %}?mode=random"><i class="bi bi-shuffle me-1"></i>Случайный тест</a>
+      <a class="btn btn-outline-danger" href="{% url 'test_start' %}?mode=mistakes"><i class="bi bi-exclamation-triangle me-1"></i>Работа над ошибками</a>
+      <a class="btn btn-outline-warning" href="{% url 'test_start' %}?mode=review"><i class="bi bi-arrow-repeat me-1"></i>Повторение</a>
+      <a class="btn btn-outline-secondary" href="{% url 'catalog_home' %}"><i class="bi bi-collection me-1"></i>Каталог</a>
+    </div>
+  </div>
+</div>
+
+{% if stats.active_sessions %}
+  <div class="card shadow-sm mb-4">
+    <div class="card-header bg-white fw-semibold">Незавершённые тесты</div>
+    <div class="list-group list-group-flush">
+      {% for session in stats.active_sessions %}
+        <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            <div class="fw-semibold">{{ session.get_mode_display }} — {{ session.scope_label }}</div>
+            <div class="text-secondary small">Начат {{ session.started_at|date:"d.m.Y H:i" }} · отвечено {{ session.answered_count }} из {{ session.total_questions }}</div>
+          </div>
+          <div class="d-flex gap-2">
+            <a class="btn btn-sm btn-primary" href="{% url 'test_run' session.pk %}">Продолжить</a>
+            <form method="post" action="{% url 'test_abandon' session.pk %}" onsubmit="return confirm('Прервать тестирование?');">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-secondary" type="submit">Прервать</button>
+            </form>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Результаты по темам</span>
+        <span class="text-secondary small">Всего ответов / правильных</span>
+      </div>
+      {% if topic_stats %}
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Направление</th>
+                <th>Предмет</th>
+                <th>Раздел</th>
+                <th class="text-end">Ответов</th>
+                <th class="text-end">Результат</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in topic_stats %}
+                <tr>
+                  <td class="text-secondary">{{ row.direction }}</td>
+                  <td>{{ row.subject }}</td>
+                  <td>{{ row.topic }}</td>
+                  <td class="text-end">{{ row.correct }} / {{ row.total }}</td>
+                  <td class="text-end" style="min-width:120px">
+                    <div class="d-flex align-items-center gap-2 justify-content-end">
+                      <div class="progress flex-grow-1" style="height:6px;max-width:70px">
+                        <div class="progress-bar {% if row.percent >= 80 %}bg-success{% elif row.percent >= 50 %}bg-warning{% else %}bg-danger{% endif %}" style="width: {{ row.percent }}%"></div>
+                      </div>
+                      <span class="small fw-semibold">{{ row.percent }}%</span>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="card-body text-center text-secondary py-5">
+          <i class="bi bi-bar-chart display-6 d-block mb-2"></i>
+          Пока нет ответов. Начните первый тест, чтобы увидеть статистику.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Последние тесты</span>
+        <a class="small" href="{% url 'test_history' %}">Вся история</a>
+      </div>
+      {% if stats.recent_sessions %}
+        <div class="list-group list-group-flush">
+          {% for session in stats.recent_sessions %}
+            <a class="list-group-item list-group-item-action" href="{% url 'test_result' session.pk %}">
+              <div class="d-flex justify-content-between gap-2">
+                <span class="fw-semibold">{{ session.get_mode_display }}</span>
+                <span class="badge {% if session.score_percent >= 80 %}text-bg-success{% elif session.score_percent >= 50 %}text-bg-warning{% else %}text-bg-danger{% endif %}">{{ session.score_percent }}%</span>
+              </div>
+              <div class="text-secondary small">{{ session.scope_label }} · {{ session.finished_at|date:"d.m.Y H:i" }}</div>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="card-body text-center text-secondary py-5">
+          <i class="bi bi-clock-history display-6 d-block mb-2"></i>
+          История появится после первого завершённого теста.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

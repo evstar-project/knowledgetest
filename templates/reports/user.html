@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Статистика {{ target_user.username }} — KnowledgeTest{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'reports' %}">Отчёты</a></li>
+    <li class="breadcrumb-item active">{{ target_user.username }}</li>
+  </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <h1 class="h2 mb-1">Личная статистика: {{ target_user.username }}</h1>
+    <p class="text-secondary mb-0">
+      {% if target_user.get_full_name %}{{ target_user.get_full_name }} · {% endif %}
+      {% if target_user.is_staff %}Администратор{% else %}Пользователь{% endif %}
+      {% if not target_user.is_active %}<span class="badge text-bg-secondary ms-1">Отключён</span>{% endif %}
+    </p>
+  </div>
+  <a class="btn btn-outline-secondary" href="{% url 'admin:auth_user_change' target_user.pk %}">
+    <i class="bi bi-gear me-1"></i>Открыть в админке
+  </a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card shadow-sm"><div class="card-body"><div class="stat-value">{{ stats.total_attempts }}</div><div class="stat-label">Ответов</div></div></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card shadow-sm" style="border-left-color:#198754"><div class="card-body"><div class="stat-value">{{ stats.correct_percent }}%</div><div class="stat-label">Правильных</div></div></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card shadow-sm" style="border-left-color:#dc3545"><div class="card-body"><div class="stat-value">{{ stats.mistake_count }}</div><div class="stat-label">В работе над ошибками</div></div></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card shadow-sm" style="border-left-color:#fd7e14"><div class="card-body"><div class="stat-value">{{ stats.review_count }}</div><div class="stat-label">К повторению</div></div></div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">Результаты по темам</div>
+      {% if topic_stats %}
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr><th>Направление</th><th>Предмет</th><th>Раздел</th><th class="text-end">Ответов</th><th class="text-end">Результат</th></tr>
+            </thead>
+            <tbody>
+              {% for row in topic_stats %}
+                <tr>
+                  <td class="text-secondary">{{ row.direction }}</td>
+                  <td>{{ row.subject }}</td>
+                  <td>{{ row.topic }}</td>
+                  <td class="text-end">{{ row.correct }} / {{ row.total }}</td>
+                  <td class="text-end fw-semibold">{{ row.percent }}%</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="card-body text-center text-secondary py-5">Пользователь ещё не отвечал на вопросы.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">Последние тесты</div>
+      {% if sessions %}
+        <div class="list-group list-group-flush">
+          {% for session in sessions %}
+            <div class="list-group-item">
+              <div class="d-flex justify-content-between gap-2">
+                <span class="fw-semibold">{{ session.get_mode_display }}</span>
+                <span class="badge {% if session.score_percent >= 80 %}text-bg-success{% elif session.score_percent >= 50 %}text-bg-warning{% else %}text-bg-danger{% endif %}">{{ session.score_percent }}%</span>
+              </div>
+              <div class="text-secondary small">{{ session.scope_label }} · {{ session.started_at|date:"d.m.Y H:i" }} · {{ session.get_status_display }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="card-body text-center text-secondary py-5">Завершённых тестов пока нет.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

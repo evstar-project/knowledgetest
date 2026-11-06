@@ -1,24 +1,39 @@
 {% extends "base.html" %}
 {% block title %}Вход — KnowledgeTest{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-5 col-lg-4">
+<div class="row justify-content-center py-4 py-md-5">
+  <div class="col-md-6 col-lg-4">
     <div class="card shadow-sm">
-      <div class="card-body p-4">
-        <h1 class="h3 mb-3">Вход в KnowledgeTest</h1>
-        {% if form.errors %}<div class="alert alert-danger">Неверное имя пользователя или пароль.</div>{% endif %}
-        <form method="post">
+      <div class="card-body p-4 p-md-5">
+        <div class="text-center mb-4">
+          <div class="display-6 text-primary mb-2"><i class="bi bi-mortarboard-fill"></i></div>
+          <h1 class="h3 mb-1">Вход в KnowledgeTest</h1>
+          <p class="text-secondary mb-0">Платформа самотестирования сотрудников</p>
+        </div>
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+        {% elif form.errors %}
+          <div class="alert alert-danger">Неверное имя пользователя или пароль.</div>
+        {% endif %}
+
+        <form method="post" novalidate>
           {% csrf_token %}
+          <input type="hidden" name="next" value="{{ next }}">
           <div class="mb-3">
             <label class="form-label" for="id_username">Имя пользователя</label>
-            <input class="form-control" id="id_username" name="username" required autofocus>
+            <input class="form-control" id="id_username" name="username" autocomplete="username" required autofocus>
           </div>
-          <div class="mb-3">
+          <div class="mb-4">
             <label class="form-label" for="id_password">Пароль</label>
-            <input class="form-control" type="password" id="id_password" name="password" required>
+            <input class="form-control" type="password" id="id_password" name="password" autocomplete="current-password" required>
           </div>
           <button class="btn btn-primary w-100" type="submit">Войти</button>
         </form>
+
+        <p class="text-secondary small text-center mt-4 mb-0">
+          Самостоятельная регистрация отключена. Учётную запись создаёт администратор.
+        </p>
       </div>
     </div>
   </div>

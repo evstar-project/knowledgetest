@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Результат теста — KnowledgeTest{% endblock %}
+{% block content %}
+{% if session.status == 'abandoned' %}
+  <div class="alert alert-warning">Тестирование было прервано. Ниже сохранены ответы, данные до завершения.</div>
+{% endif %}
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body p-4">
+    <div class="row align-items-center g-4">
+      <div class="col-md-4 text-center">
+        <div class="display-3 fw-bold {% if session.score_percent >= 80 %}text-success{% elif session.score_percent >= 50 %}text-warning{% else %}text-danger{% endif %}">
+          {{ session.score_percent }}%
+        </div>
+        <div class="text-secondary">Итоговый результат</div>
+      </div>
+      <div class="col-md-8">
+        <h1 class="h3 mb-1">{{ session.get_mode_display }} — {{ session.scope_label }}</h1>
+        <p class="text-secondary mb-3">Завершён {{ session.finished_at|date:"d.m.Y H:i" }}</p>
+        <div class="row g-2 text-center">
+          <div class="col-4">
+            <div class="border rounded p-2">
+              <div class="fw-bold fs-5">{{ session.correct_count }} / {{ session.total_questions }}</div>
+              <div class="small text-secondary">Правильных</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="border rounded p-2">
+              <div class="fw-bold fs-5">{{ session.answered_count }}</div>
+              <div class="small text-secondary">Отвечено</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="border rounded p-2">
+              <div class="fw-bold fs-5">{{ session.duration_display }}</div>
+              <div class="small text-secondary">Время</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a class="btn btn-primary" href="{% url 'test_start' %}?{{ restart_query }}"><i class="bi bi-arrow-repeat me-1"></i>Пройти ещё раз</a>
+  <a class="btn btn-outline-danger" href="{% url 'test_start' %}?mode=mistakes"><i class="bi bi-exclamation-triangle me-1"></i>Работа над ошибками</a>
+  <a class="btn btn-outline-secondary" href="{% url 'test_history' %}"><i class="bi bi-clock-history me-1"></i>История</a>
+  <a class="btn btn-outline-secondary" href="{% url 'dashboard' %}"><i class="bi bi-house me-1"></i>На главную</a>
+</div>
+
+<h2 class="h5 mb-3">Разбор ответов</h2>
+<div class="vstack gap-3">
+  {% for item in items %}
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+          <div class="text-secondary small">Вопрос {{ item.position }} · {{ item.question.topic }}</div>
+          {% if item.is_answered and item.is_correct %}
+            <span class="badge text-bg-success">Верно</span>
+          {% elif item.is_answered %}
+            <span class="badge text-bg-danger">Ошибка</span>
+          {% elif item.is_skipped %}
+            <span class="badge text-bg-warning">Пропущен</span>
+          {% else %}
+            <span class="badge text-bg-secondary">Без ответа</span>
+          {% endif %}
+        </div>
+
+        <div class="question-text mb-3">{{ item.snapshot.text }}</div>
+        {% if item.snapshot.code %}<pre class="code-block mb-3"><code>{{ item.snapshot.code }}</code></pre>{% endif %}
+        {% if item.snapshot.image %}<div class="mb-3"><img class="img-fluid rounded border" src="{{ item.snapshot.image }}" alt="Иллюстрация к вопросу"></div>{% endif %}
+
+        <div class="vstack gap-2">
+          {% for option in item.snapshot.options %}
+            <div class="option-card d-flex align-items-start gap-2 {% if option.is_correct %}is-correct{% elif option.id in item.selected_options %}is-wrong{% endif %}">
+              <i class="bi {% if option.is_correct %}bi-check-circle-fill text-success{% elif option.id in item.selected_options %}bi-x-circle-fill text-danger{% else %}bi-circle text-secondary{% endif %} mt-1"></i>
+              <div>
+                {{ option.text }}
+                {% if option.id in item.selected_options %}<span class="badge text-bg-light border ms-1">Ваш выбор</span>{% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+        {% if item.snapshot.explanation %}
+          <div class="alert alert-light border mt-3 mb-0">
+            <div class="fw-semibold mb-1"><i class="bi bi-info-circle me-1"></i>Пояснение</div>
+            <div class="text-secondary">{{ item.snapshot.explanation }}</div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Проверка импорта — KnowledgeTest{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <h1 class="h2 mb-1">Проверка импорта</h1>
+    <p class="text-secondary mb-0">{{ job.original_name }} · загружен {{ job.created_at|date:"d.m.Y H:i" }}</p>
+  </div>
+  <a class="btn btn-outline-secondary" href="{% url 'import_upload' %}"><i class="bi bi-arrow-left me-1"></i>Другой файл</a>
+</div>
+
+{% if job.errors %}
+  <div class="alert alert-danger">
+    <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle me-1"></i>Найдены ошибки: {{ job.errors|length }}</div>
+    Исправьте файл и загрузите его снова. Импорт заблокирован.
+  </div>
+  <div class="card shadow-sm mb-4">
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th style="width:120px">Строка</th><th>Ошибки</th></tr></thead>
+        <tbody>
+          {% for error in job.errors %}
+            <tr>
+              <td>{{ error.row|default:"—" }}</td>
+              <td>{{ error.errors|join:"; " }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="alert alert-success">
+    <i class="bi bi-check-circle me-1"></i>Проверка пройдена. Строк к импорту: <strong>{{ job.rows|length }}</strong>.
+  </div>
+  <div class="alert alert-info small">
+    Отсутствующие направления, предметы и разделы будут созданы автоматически. Существующие записи будут использованы повторно.
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header bg-white fw-semibold">Предпросмотр</div>
+    <div class="table-responsive">
+      <table class="table table-sm table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Стр.</th>
+            <th>Направление / предмет / раздел</th>
+            <th>Тип</th>
+            <th>Вопрос</th>
+            <th>Вариантов</th>
+            <th>Правильные</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in job.rows|slice:":50" %}
+            <tr>
+              <td>{{ row.row }}</td>
+              <td class="small">{{ row.direction }}<br>{{ row.subject }}<br><span class="text-secondary">{{ row.topic }}</span></td>
+              <td><span class="badge text-bg-light border">{{ row.answer_type }}</span></td>
+              <td style="max-width:480px">{{ row.question|truncatewords:20 }}</td>
+              <td>{{ row.options|length }}</td>
+              <td>{{ row.correct_indices|join:", " }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if job.rows|length > 50 %}
+      <div class="card-footer text-secondary small">Показаны первые 50 строк из {{ job.rows|length }}.</div>
+    {% endif %}
+  </div>
+
+  <form method="post" action="{% url 'import_apply' job.pk %}" onsubmit="return confirm('Импортировать {{ job.rows|length }} вопросов?');">
+    {% csrf_token %}
+    <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-check2-circle me-1"></i>Подтвердить импорт</button>
+    <a class="btn btn-outline-secondary btn-lg" href="{% url 'import_upload' %}">Отмена</a>
+  </form>
+{% endif %}
+{% endblock %}

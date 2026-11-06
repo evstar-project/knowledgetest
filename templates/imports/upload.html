@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Импорт вопросов — KnowledgeTest{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <h1 class="h2 mb-1">Импорт вопросов</h1>
+    <p class="text-secondary mb-0">Загрузите XLSX или CSV, проверьте данные и подтвердите импорт.</p>
+  </div>
+  <a class="btn btn-outline-secondary" href="{% url 'import_template' %}"><i class="bi bi-download me-1"></i>Скачать шаблон XLSX</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white fw-semibold">Файл</div>
+      <div class="card-body">
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+          <div class="mb-3">
+            <label class="form-label" for="{{ form.file.id_for_label }}">{{ form.file.label }}</label>
+            <input class="form-control" type="file" name="file" id="{{ form.file.id_for_label }}" accept=".xlsx,.csv" required>
+            <div class="form-text">{{ form.file.help_text }}</div>
+            {% for error in form.file.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          </div>
+          <button class="btn btn-primary" type="submit"><i class="bi bi-upload me-1"></i>Загрузить и проверить</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">Формат файла</div>
+      <div class="card-body">
+        <p class="text-secondary">Одна строка — один вопрос. Обязательные колонки:</p>
+        <ul class="small">
+          <li><code>Направление</code>, <code>Предмет</code>, <code>Раздел</code> — если таких записей нет, они будут созданы;</li>
+          <li><code>Тип</code> — <code>single</code> или <code>multiple</code> (можно «один» / «несколько»);</li>
+          <li><code>Вопрос</code> — текст вопроса;</li>
+          <li><code>Вариант 1</code> … <code>Вариант 10</code> — минимум два непустых варианта;</li>
+          <li><code>Правильные</code> — номера правильных вариантов через запятую, например <code>1,3</code>;</li>
+          <li><code>Код</code>, <code>Пояснение</code>, <code>Теги</code> — необязательно.</li>
+        </ul>
+        <div class="alert alert-info mb-0 small">
+          <i class="bi bi-info-circle me-1"></i>
+          Импорт выполняется только после предпросмотра. Если в файле есть ошибки, запись в базу не происходит.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

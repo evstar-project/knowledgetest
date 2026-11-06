@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Вопрос {{ position }} из {{ total }} — KnowledgeTest{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <div class="text-secondary small">{{ session.get_mode_display }} · {{ session.scope_label }}</div>
+    <h1 class="h4 mb-0">Вопрос {{ position }} из {{ total }}</h1>
+  </div>
+  <div class="d-flex align-items-center gap-3">
+    {% if remaining_seconds is not None %}
+      <div class="text-end">
+        <div class="text-secondary small">Осталось</div>
+        <div class="timer fs-5" id="timer">{{ remaining_seconds }}</div>
+      </div>
+    {% endif %}
+    <form method="post" action="{% url 'test_run' session.pk %}" id="finish-form" onsubmit="return confirm('Завершить тест? Неотвеченные вопросы будут считаться неправильными.');">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="finish">
+      <button class="btn btn-outline-dark" type="submit"><i class="bi bi-flag me-1"></i>Завершить</button>
+    </form>
+  </div>
+</div>
+
+<div class="progress mb-4" style="height:8px">
+  <div class="progress-bar" role="progressbar" style="width: {% widthratio position total 100 %}%" aria-valuenow="{{ position }}" aria-valuemin="1" aria-valuemax="{{ total }}"></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <span class="badge badge-soft">{{ question.get_answer_type_display }}</span>
+          {% if item.snapshot.tags %}
+            <div class="d-flex flex-wrap gap-1">
+              {% for tag in item.snapshot.tags %}<span class="badge text-bg-light border">{{ tag }}</span>{% endfor %}
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="question-text mb-3">{{ item.snapshot.text }}</div>
+
+        {% if item.snapshot.code %}
+          <pre class="code-block mb-3"><code>{{ item.snapshot.code }}</code></pre>
+        {% endif %}
+
+        {% if item.snapshot.image %}
+          <div class="mb-3">
+            <img class="img-fluid rounded border" src="{{ item.snapshot.image }}" alt="Иллюстрация к вопросу">
+          </div>
+        {% endif %}
+
+        {% if is_learning and item.is_answered %}
+          {% if item.is_correct %}
+            <div class="alert alert-success"><i class="bi bi-check-circle me-1"></i>Верно!</div>
+          {% else %}
+            <div class="alert alert-danger"><i class="bi bi-x-circle me-1"></i>Ответ неверный.</div>
+          {% endif %}
+        {% endif %}
+
+        {% if is_learning and item.is_answered %}
+          <div class="vstack gap-2 mb-3">
+            {% for option in options %}
+              <div class="option-card d-flex align-items-start gap-2 {% if option.is_correct %}is-correct{% elif option.id in selected_ids %}is-wrong{% endif %}">
+                <i class="bi {% if option.is_correct %}bi-check-circle-fill text-success{% elif option.id in selected_ids %}bi-x-circle-fill text-danger{% else %}bi-circle text-secondary{% endif %} mt-1"></i>
+                <div>{{ option.text }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <form method="post" action="{% url 'test_run' session.pk %}" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="position" value="{{ position }}">
+            <div class="vstack gap-2 mb-4">
+              {% for option in options %}
+                <label class="option-card d-flex align-items-start gap-2 mb-0 {% if option.id in selected_ids %}is-selected{% endif %}" style="cursor:pointer">
+                  <input class="form-check-input mt-1" type="{% if item.snapshot.answer_type == 'multiple' %}checkbox{% else %}radio{% endif %}" name="selected" value="{{ option.id }}" {% if option.id in selected_ids %}checked{% endif %}>
+                  <span>{{ option.text }}</span>
+                </label>
+              {% endfor %}
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+              <button class="btn btn-primary" type="submit" name="action" value="answer">
+                <i class="bi bi-check2 me-1"></i>{% if item.is_answered %}Сохранить ответ{% else %}Ответить{% endif %}
+              </button>
+              {% if session.allow_skip and not item.is_answered %}
+                <button class="btn btn-outline-secondary" type="submit" name="action" value="skip" formnovalidate>
+                  <i class="bi bi-skip-forward me-1"></i>Пропустить
+                </button>
+              {% endif %}
+              {% if session.allow_back and prev_position %}
+                <a class="btn btn-outline-secondary" href="{% url 'test_run' session.pk %}?position={{ prev_position }}"><i class="bi bi-arrow-left me-1"></i>Назад</a>
+              {% endif %}
+              {% if next_position and item.is_answered %}
+                <a class="btn btn-outline-primary" href="{% url 'test_run' session.pk %}?position={{ next_position }}">К следующему <i class="bi bi-arrow-right"></i></a>
+              {% endif %}
+            </div>
+          </form>
+        {% endif %}
+
+        {% if is_learning and item.is_answered %}
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            {% if next_position %}
+              <a class="btn btn-primary" href="{% url 'test_run' session.pk %}?position={{ next_position }}">Следующий вопрос <i class="bi bi-arrow-right"></i></a>
+            {% else %}
+              <span class="text-secondary align-self-center">Это последний вопрос.</span>
+            {% endif %}
+            {% if unanswered_position and unanswered_position != position %}
+              <a class="btn btn-outline-secondary" href="{% url 'test_run' session.pk %}?position={{ unanswered_position }}">К неотвеченному</a>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        {% if item.is_answered and item.snapshot.explanation %}
+          <hr>
+          <div>
+            <div class="fw-semibold mb-1"><i class="bi bi-info-circle me-1"></i>Пояснение</div>
+            <div class="text-secondary">{{ item.snapshot.explanation }}</div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white fw-semibold">Навигация</div>
+      <div class="card-body">
+        <div class="question-nav mb-3">
+          {% for nav in items_summary %}
+            <a class="btn btn-sm {% if nav.is_current %}btn-primary{% elif nav.is_answered and nav.is_correct %}btn-success{% elif nav.is_answered and nav.is_correct is False %}btn-danger{% elif nav.is_skipped %}btn-warning{% else %}btn-outline-secondary{% endif %}" href="{% url 'test_run' session.pk %}?position={{ nav.position }}">{{ nav.position }}</a>
+          {% endfor %}
+        </div>
+        <div class="small text-secondary">
+          <div><span class="badge text-bg-success">&nbsp;</span> верно</div>
+          <div><span class="badge text-bg-danger">&nbsp;</span> ошибка</div>
+          <div><span class="badge text-bg-warning">&nbsp;</span> пропущен</div>
+          <div><span class="badge text-bg-secondary">&nbsp;</span> без ответа</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mt-3">
+      <div class="card-body">
+        <div class="d-flex justify-content-between small text-secondary mb-1">
+          <span>Отвечено</span>
+          <span>{{ session.answered_count }} из {{ total }}</span>
+        </div>
+        <div class="progress" style="height:6px">
+          <div class="progress-bar bg-success" style="width: {% widthratio session.answered_count total 100 %}%"></div>
+        </div>
+        {% if unanswered_position and unanswered_position != position %}
+          <a class="btn btn-sm btn-outline-secondary w-100 mt-3" href="{% url 'test_run' session.pk %}?position={{ unanswered_position }}">Перейти к неотвеченному</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if remaining_seconds is not None %}
+<script>
+  (function () {
+    let remaining = {{ remaining_seconds }};
+    const timer = document.getElementById('timer');
+    const form = document.getElementById('finish-form');
+    function tick() {
+      if (remaining <= 0) {
+        form.submit();
+        return;
+      }
+      const minutes = Math.floor(remaining / 60);
+      const seconds = remaining % 60;
+      timer.textContent = minutes + ':' + String(seconds).padStart(2, '0');
+      if (remaining <= 60) {
+        timer.classList.add('text-danger');
+      }
+      remaining -= 1;
+      setTimeout(tick, 1000);
+    }
+    tick();
+  })();
+</script>
+{% endif %}
+{% endblock %}

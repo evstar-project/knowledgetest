@@ -1,22 +1,38 @@
 {% extends "base.html" %}
 {% block title %}{{ subject.name }} — KnowledgeTest{% endblock %}
 {% block content %}
-<nav aria-label="breadcrumb"><ol class="breadcrumb">
-  <li class="breadcrumb-item"><a href="{% url 'home' %}">Каталог</a></li>
-  <li class="breadcrumb-item"><a href="{% url 'direction_detail' subject.direction.id %}">{{ subject.direction.name }}</a></li>
-  <li class="breadcrumb-item active">{{ subject.name }}</li>
-</ol></nav>
-<h1 class="h2">{{ subject.name }}</h1>
-{% if subject.description %}<p class="text-secondary">{{ subject.description }}</p>{% endif %}
-<h2 class="h5 mt-4">Разделы</h2>
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'catalog_home' %}">Каталог</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'direction_detail' subject.direction.id %}">{{ subject.direction.name }}</a></li>
+    <li class="breadcrumb-item active">{{ subject.name }}</li>
+  </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <h1 class="h2 mb-1">{{ subject.name }}</h1>
+    {% if subject.description %}<p class="text-secondary mb-0">{{ subject.description }}</p>{% endif %}
+  </div>
+  <a class="btn btn-primary" href="{% url 'test_start' %}?mode=topic&direction={{ subject.direction.id }}&subject={{ subject.id }}">
+    <i class="bi bi-play-fill me-1"></i>Тест по предмету
+  </a>
+</div>
+
+<h2 class="h5 mt-4 mb-3">Разделы</h2>
 {% if topics %}
-  <div class="list-group">
+  <div class="list-group shadow-sm">
     {% for topic in topics %}
-      <a class="list-group-item list-group-item-action" href="{% url 'topic_detail' topic.id %}">
-        <div class="fw-semibold">{{ topic.name }}</div>
-        {% if topic.description %}<small class="text-secondary">{{ topic.description|truncatewords:20 }}</small>{% endif %}
+      <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-3" href="{% url 'topic_detail' topic.id %}">
+        <div>
+          <div class="fw-semibold">{{ topic.name }}</div>
+          {% if topic.description %}<small class="text-secondary">{{ topic.description|truncatewords:20 }}</small>{% endif %}
+        </div>
+        <span class="badge badge-soft">{{ topic.question_count }} вопр.</span>
       </a>
     {% endfor %}
   </div>
-{% else %}<p class="text-secondary">В этом предмете пока нет активных разделов.</p>{% endif %}
+{% else %}
+  <p class="text-secondary">В этом предмете пока нет активных разделов.</p>
+{% endif %}
 {% endblock %}

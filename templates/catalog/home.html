@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Каталог — KnowledgeTest{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <h1 class="h2 mb-1">Учебный каталог</h1>
+    <p class="text-secondary mb-0">Выберите направление, предмет и раздел или начните тест по всему каталогу.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-primary" href="{% url 'test_start' %}?mode=random"><i class="bi bi-shuffle me-1"></i>Случайный тест</a>
+    {% if user.is_staff %}
+      <a class="btn btn-outline-secondary" href="{% url 'import_upload' %}"><i class="bi bi-upload me-1"></i>Импорт</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if directions %}
+  <div class="row g-3">
+    {% for direction in directions %}
+      <div class="col-12 col-md-6 col-xl-4">
+        <a class="card catalog-card h-100 text-decoration-none shadow-sm" href="{% url 'direction_detail' direction.id %}">
+          <div class="card-body d-flex flex-column">
+            <h2 class="h5 card-title text-dark">{{ direction.name }}</h2>
+            {% if direction.description %}
+              <p class="card-text text-secondary small">{{ direction.description|truncatewords:25 }}</p>
+            {% endif %}
+            <div class="d-flex flex-wrap gap-3 text-secondary small mt-auto pt-2">
+              <span><i class="bi bi-journal-bookmark me-1"></i>{{ direction.subject_count }} предметов</span>
+              <span><i class="bi bi-folder2-open me-1"></i>{{ direction.topic_count }} разделов</span>
+              <span><i class="bi bi-question-circle me-1"></i>{{ direction.question_count }} вопросов</span>
+            </div>
+            <span class="text-primary small fw-semibold mt-3">Открыть направление <i class="bi bi-arrow-right"></i></span>
+          </div>
+        </a>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card shadow-sm">
+    <div class="card-body text-center py-5">
+      <i class="bi bi-collection display-5 text-secondary d-block mb-3"></i>
+      <h2 class="h5">Каталог пока пуст</h2>
+      <p class="text-secondary mb-3">Администратор может добавить направления, предметы и разделы в панели управления.</p>
+      {% if user.is_staff %}
+        <a class="btn btn-primary" href="{% url 'admin:catalog_direction_add' %}">Добавить направление</a>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

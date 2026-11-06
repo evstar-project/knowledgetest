@@ -1,18 +1,44 @@
 {% extends "base.html" %}
 {% block title %}{{ direction.name }} — KnowledgeTest{% endblock %}
 {% block content %}
-<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'home' %}">Каталог</a></li><li class="breadcrumb-item active">{{ direction.name }}</li></ol></nav>
-<h1 class="h2">{{ direction.name }}</h1>
-{% if direction.description %}<p class="text-secondary">{{ direction.description }}</p>{% endif %}
-<h2 class="h5 mt-4">Предметы</h2>
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'catalog_home' %}">Каталог</a></li>
+    <li class="breadcrumb-item active">{{ direction.name }}</li>
+  </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <h1 class="h2 mb-1">{{ direction.name }}</h1>
+    {% if direction.description %}<p class="text-secondary mb-0">{{ direction.description }}</p>{% endif %}
+  </div>
+  <a class="btn btn-primary" href="{% url 'test_start' %}?mode=topic&direction={{ direction.id }}">
+    <i class="bi bi-play-fill me-1"></i>Тест по направлению
+  </a>
+</div>
+
+<h2 class="h5 mt-4 mb-3">Предметы</h2>
 {% if subjects %}
-  <div class="list-group">
+  <div class="row g-3">
     {% for subject in subjects %}
-      <a class="list-group-item list-group-item-action" href="{% url 'subject_detail' subject.id %}">
-        <div class="fw-semibold">{{ subject.name }}</div>
-        {% if subject.description %}<small class="text-secondary">{{ subject.description|truncatewords:20 }}</small>{% endif %}
-      </a>
+      <div class="col-12 col-md-6">
+        <a class="card catalog-card h-100 text-decoration-none shadow-sm" href="{% url 'subject_detail' subject.id %}">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <h3 class="h6 text-dark mb-1">{{ subject.name }}</h3>
+              <span class="badge badge-soft">{{ subject.question_count }} вопр.</span>
+            </div>
+            {% if subject.description %}<p class="text-secondary small mb-2">{{ subject.description|truncatewords:20 }}</p>{% endif %}
+            <div class="text-secondary small">
+              <i class="bi bi-folder2-open me-1"></i>{{ subject.topic_count }} разделов
+            </div>
+          </div>
+        </a>
+      </div>
     {% endfor %}
   </div>
-{% else %}<p class="text-secondary">В этом направлении пока нет активных предметов.</p>{% endif %}
+{% else %}
+  <p class="text-secondary">В этом направлении пока нет активных предметов.</p>
+{% endif %}
 {% endblock %}

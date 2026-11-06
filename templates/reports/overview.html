@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Отчёты — KnowledgeTest{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <h1 class="h2 mb-1">Отчёты</h1>
+    <p class="text-secondary mb-0">Общая статистика по пользователям и активности тестирования.</p>
+  </div>
+  <a class="btn btn-outline-secondary" href="{% url 'admin:index' %}"><i class="bi bi-gear me-1"></i>В админку</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-2">
+    <div class="card stat-card shadow-sm"><div class="card-body"><div class="stat-value">{{ totals.users }}</div><div class="stat-label">Пользователей</div></div></div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="card stat-card shadow-sm" style="border-left-color:#6f42c1"><div class="card-body"><div class="stat-value">{{ totals.directions }}</div><div class="stat-label">Направлений</div></div></div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="card stat-card shadow-sm" style="border-left-color:#0dcaf0"><div class="card-body"><div class="stat-value">{{ totals.sessions }}</div><div class="stat-label">Тестов</div></div></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card shadow-sm" style="border-left-color:#198754"><div class="card-body"><div class="stat-value">{{ totals.attempts }}</div><div class="stat-label">Ответов</div></div></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card shadow-sm" style="border-left-color:#fd7e14"><div class="card-body"><div class="stat-value">{{ totals.correct_percent }}%</div><div class="stat-label">Правильных</div></div></div>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-header bg-white fw-semibold">Пользователи</div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Пользователь</th>
+          <th>Роль</th>
+          <th class="text-end">Тестов</th>
+          <th class="text-end">Ответов</th>
+          <th class="text-end">Правильных</th>
+          <th class="text-end">Результат</th>
+          <th>Последний вход</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in users %}
+          <tr>
+            <td>
+              <a class="fw-semibold text-decoration-none" href="{% url 'report_user' row.pk %}">{{ row.username }}</a>
+              {% if row.get_full_name %}<div class="text-secondary small">{{ row.get_full_name }}</div>{% endif %}
+            </td>
+            <td>{% if row.is_staff %}<span class="badge text-bg-primary">Администратор</span>{% else %}<span class="badge text-bg-light border">Пользователь</span>{% endif %}</td>
+            <td class="text-end">{{ row.sessions_count }}</td>
+            <td class="text-end">{{ row.attempts_count }}</td>
+            <td class="text-end">{{ row.correct_count }}</td>
+            <td class="text-end fw-semibold">{{ row.correct_percent }}%</td>
+            <td class="text-nowrap">{{ row.last_login|date:"d.m.Y H:i"|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-secondary py-4">Пользователей пока нет.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Настройка теста — KnowledgeTest{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-xl-9">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+      <div>
+        <h1 class="h2 mb-1">Настройка теста</h1>
+        <p class="text-secondary mb-0">Выберите режим, область каталога и параметры прохождения.</p>
+      </div>
+      <a class="btn btn-outline-secondary" href="{% url 'catalog_home' %}"><i class="bi bi-collection me-1"></i>К выбору раздела</a>
+    </div>
+
+    {% if available is not None %}
+      <div class="alert {% if available %}alert-info{% else %}alert-warning{% endif %}">
+        {% if available %}
+          Доступно вопросов по выбранным условиям: <strong>{{ available }}</strong>.
+        {% else %}
+          По выбранным условиям нет доступных вопросов. Измените область каталога или режим.
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white fw-semibold">Режим и область</div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-lg-6">
+              <label class="form-label" for="{{ form.mode.id_for_label }}">{{ form.mode.label }}</label>
+              {{ form.mode }}
+              {% for error in form.mode.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+              <div class="form-text">«Обучение» показывает ответ сразу. Остальные режимы проверяют ответы после завершения.</div>
+            </div>
+            <div class="col-lg-6">
+              <label class="form-label" for="{{ form.direction.id_for_label }}">{{ form.direction.label }}</label>
+              {{ form.direction }}
+              {% for error in form.direction.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-lg-6">
+              <label class="form-label" for="{{ form.subject.id_for_label }}">{{ form.subject.label }}</label>
+              {{ form.subject }}
+              {% for error in form.subject.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-lg-6">
+              <label class="form-label" for="{{ form.topic.id_for_label }}">{{ form.topic.label }}</label>
+              {{ form.topic }}
+              {% for error in form.topic.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white fw-semibold">Параметры</div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label" for="{{ form.question_count.id_for_label }}">{{ form.question_count.label }}</label>
+              {{ form.question_count }}
+              {% for error in form.question_count.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+              <div class="form-text">По умолчанию 20. Если вопросов меньше, будут использованы все доступные.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="{{ form.time_limit_minutes.id_for_label }}">{{ form.time_limit_minutes.label }}</label>
+              {{ form.time_limit_minutes }}
+              {% for error in form.time_limit_minutes.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+              <div class="form-text">{{ form.time_limit_minutes.help_text }}</div>
+            </div>
+          </div>
+
+          <hr class="my-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="form-check">
+                {{ form.shuffle_questions }}
+                <label class="form-check-label" for="{{ form.shuffle_questions.id_for_label }}">{{ form.shuffle_questions.label }}</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-check">
+                {{ form.shuffle_options }}
+                <label class="form-check-label" for="{{ form.shuffle_options.id_for_label }}">{{ form.shuffle_options.label }}</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-check">
+                {{ form.allow_skip }}
+                <label class="form-check-label" for="{{ form.allow_skip.id_for_label }}">{{ form.allow_skip.label }}</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-check">
+                {{ form.allow_back }}
+                <label class="form-check-label" for="{{ form.allow_back.id_for_label }}">{{ form.allow_back.label }}</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-primary btn-lg" type="submit" {% if available == 0 %}disabled{% endif %}>
+          <i class="bi bi-play-fill me-1"></i>Начать тест
+        </button>
+        <a class="btn btn-outline-secondary btn-lg" href="{% url 'dashboard' %}">Отмена</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

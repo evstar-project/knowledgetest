@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Доступ запрещён — KnowledgeTest{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <div class="display-1 fw-bold text-warning">403</div>
+  <h1 class="h3">Доступ запрещён</h1>
+  <p class="text-secondary">У вашей учётной записи нет прав для этой страницы.</p>
+  <a class="btn btn-primary" href="{% url 'dashboard' %}">На главную</a>
+</div>
+{% endblock %}
