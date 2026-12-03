@@ -2,8 +2,11 @@ import csv
 import io
 import re
 from pathlib import Path
+from urllib.parse import quote
 
 from django.db import transaction
+from django.http import HttpResponse
+from django.utils import timezone
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
@@ -11,6 +14,8 @@ from openpyxl.utils import get_column_letter
 from apps.catalog.models import Direction, Subject, Topic
 from apps.questions.models import AnswerOption, Question, Tag
 from apps.questions.services import save_revision
+
+from .models import ImportJob
 
 MAX_FILE_SIZE = 5 * 1024 * 1024
 MAX_ROWS = 1000
@@ -43,6 +48,21 @@ TYPE_MAP = {
 
 class ImportValidationError(ValueError):
     pass
+
+
+def workbook_response(workbook, filename):
+    """Отдаёт openpyxl-книгу как HTTP-ответ со скачиванием XLSX."""
+    buffer = io.BytesIO()
+    workbook.save(buffer)
+    buffer.seek(0)
+    response = HttpResponse(
+        buffer.getvalue(),
+        content_type=(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ),
+    )
+    response["Content-Disposition"] = f"attachment; filename*=UTF-8''{quote(filename)}"
+    return response
 
 
 def _text(value):
@@ -395,6 +415,42 @@ def apply_import(rows, user):
         save_revision(question, editor=user, comment="Импорт вопросов")
         result["questions"] += 1
     return result
+
+
+def create_import_job(user, uploaded):
+    """Создаёт задание импорта, парсит файл и сохраняет строки и ошибки проверки."""
+    job = ImportJob.objects.create(
+        user=user,
+        original_name=uploaded.name,
+        file=uploaded,
+    )
+    try:
+        rows, errors = parse_import_file(job.file.path, job.original_name)
+    except ImportValidationError as exc:
+        job.status = ImportJob.Status.FAILED
+        job.errors = [{"row": 0, "errors": [str(exc)]}]
+        job.save(update_fields=["status", "errors"])
+        return job
+    job.rows = rows
+    job.errors = errors
+    job.save(update_fields=["rows", "errors", "status"])
+    return job
+
+
+def apply_import_job(job, user):
+    """Применяет проверенные строки задания; при сбое помечает задание FAILED."""
+    try:
+        result = apply_import(job.rows, user)
+    except Exception as exc:  # noqa: BLE001 - показываем администратору причину
+        job.status = ImportJob.Status.FAILED
+        job.errors = [{"row": 0, "errors": [f"Ошибка импорта: {exc}"]}]
+        job.save(update_fields=["status", "errors"])
+        return job
+    job.status = ImportJob.Status.APPLIED
+    job.result = result
+    job.applied_at = timezone.now()
+    job.save(update_fields=["status", "result", "applied_at"])
+    return job
 
 
 def export_topic_workbook(topic):

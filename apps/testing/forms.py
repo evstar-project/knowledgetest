@@ -5,6 +5,25 @@ from apps.catalog.models import Direction, Subject, Topic
 from .models import TestSession
 
 
+class RelatedSelect(forms.Select):
+    """Select с data-атрибутом родителя у каждого option для каскадной фильтрации."""
+
+    def __init__(self, parent_attr=None, attrs=None, choices=()):
+        self.parent_attr = parent_attr
+        super().__init__(attrs=attrs, choices=choices)
+
+    def create_option(
+        self, name, value, label, selected, index, subindex=None, attrs=None
+    ):
+        option = super().create_option(
+            name, value, label, selected, index, subindex=subindex, attrs=attrs
+        )
+        if self.parent_attr and hasattr(value, "instance"):
+            parent_id = getattr(value.instance, f"{self.parent_attr}_id")
+            option["attrs"][f"data-{self.parent_attr}"] = parent_id
+        return option
+
+
 class TestStartForm(forms.Form):
     mode = forms.ChoiceField(
         label="Режим",
@@ -25,6 +44,7 @@ class TestStartForm(forms.Form):
         ).select_related("direction"),
         required=False,
         empty_label="Все предметы",
+        widget=RelatedSelect(parent_attr="direction"),
     )
     topic = forms.ModelChoiceField(
         label="Раздел",
@@ -35,6 +55,7 @@ class TestStartForm(forms.Form):
         ).select_related("subject", "subject__direction"),
         required=False,
         empty_label="Все разделы",
+        widget=RelatedSelect(parent_attr="subject"),
     )
     question_count = forms.IntegerField(
         label="Количество вопросов",
@@ -62,7 +83,7 @@ class TestStartForm(forms.Form):
     allow_skip = forms.BooleanField(
         label="Разрешить пропуск вопросов",
         required=False,
-        initial=True,
+        initial=False,
     )
     allow_back = forms.BooleanField(
         label="Разрешить возврат к предыдущим вопросам",
@@ -82,6 +103,8 @@ class TestStartForm(forms.Form):
             subject__is_active=True,
             subject__direction__is_active=True,
         ).select_related("subject", "subject__direction")
+        self.fields["subject"].label_from_instance = lambda obj: obj.name
+        self.fields["topic"].label_from_instance = lambda obj: obj.name
         for name, field in self.fields.items():
             widget = field.widget
             if isinstance(widget, forms.CheckboxInput):

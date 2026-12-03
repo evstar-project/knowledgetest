@@ -153,7 +153,9 @@ class TestItem(models.Model):
     )
     question = models.ForeignKey(
         Question,
-        on_delete=models.PROTECT,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name="test_items",
         verbose_name="Вопрос",
     )
@@ -183,7 +185,10 @@ class TestItem(models.Model):
         ]
 
     def __str__(self):
-        return f"#{self.position} {self.question}"
+        question_text = (
+            str(self.question) if self.question_id else self.snapshot.get("text", "")
+        )
+        return f"#{self.position} {question_text}"
 
     @property
     def correct_options(self):
@@ -224,7 +229,9 @@ class QuestionAttempt(models.Model):
     )
     question = models.ForeignKey(
         Question,
-        on_delete=models.PROTECT,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name="attempts",
         verbose_name="Вопрос",
     )

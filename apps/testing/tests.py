@@ -8,6 +8,7 @@ from django.utils import timezone
 from apps.progress.models import UserQuestionProgress
 from apps.questions.models import Question
 
+from .forms import TestStartForm
 from .helpers import create_catalog, create_question
 from .models import TestSession
 from .services import (
@@ -249,3 +250,96 @@ class TestViewsTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.get(reverse("test_run", args=[session.pk]))
         self.assertEqual(response.status_code, 404)
+
+
+class QuestionDeletionTests(TestCase):
+    """Удаление вопросов, которые уже использовались в тестированиях."""
+
+    def setUp(self):
+        self.user = User.objects.create_user("user", password="pass12345")
+        self.direction, self.subject, self.topic = create_catalog()
+        self.question = create_question(self.topic, text="Вопрос к удалению?")
+
+    def test_question_used_in_session_can_be_deleted(self):
+        session = create_test_session(
+            user=self.user,
+            mode=TestSession.Mode.TOPIC,
+            question_count=1,
+            shuffle_questions=False,
+            shuffle_options=False,
+            topic=self.topic,
+        )
+        item = session.items.get()
+        correct = item.question.options.get(is_correct=True)
+        save_answer(session, item, [correct.pk])
+        snapshot_text = item.snapshot["text"]
+
+        self.question.delete()
+
+        item.refresh_from_db()
+        attempt = item.attempt
+        attempt.refresh_from_db()
+        self.assertIsNone(item.question_id)
+        self.assertIsNone(attempt.question_id)
+        self.assertEqual(item.snapshot["text"], snapshot_text)
+        self.assertEqual(attempt.snapshot["text"], snapshot_text)
+        # Сессия и статистика тестирования сохраняются
+        self.assertEqual(TestSession.objects.count(), 1)
+        session.refresh_from_db()
+        self.assertEqual(session.correct_count, 1)
+        # Прогресс пользователя удаляется вместе с вопросом
+        self.assertEqual(UserQuestionProgress.objects.count(), 0)
+
+    def test_question_in_finished_session_can_be_deleted_via_admin(self):
+        session = create_test_session(
+            user=self.user,
+            mode=TestSession.Mode.TOPIC,
+            question_count=1,
+            shuffle_questions=False,
+            shuffle_options=False,
+            topic=self.topic,
+        )
+        item = session.items.get()
+        correct = item.question.options.get(is_correct=True)
+        save_answer(session, item, [correct.pk])
+        finalize_session(session)
+        admin = User.objects.create_user(
+            "admin", password="pass12345", is_staff=True, is_superuser=True
+        )
+        self.client.force_login(admin)
+
+        response = self.client.post(
+            reverse("admin:questions_question_delete", args=[self.question.pk]),
+            {"post": "yes"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(Question.objects.filter(pk=self.question.pk).exists())
+        self.assertEqual(session.items.get().question_id, None)
+
+
+class TestStartFormTests(TestCase):
+    """Настройка теста: подписи каталога без дублирования иерархии."""
+
+    def setUp(self):
+        self.direction, self.subject, self.topic = create_catalog()
+        self.other_direction, self.other_subject, self.other_topic = create_catalog(
+            direction_name="Другое направление",
+            subject_name="Другой предмет",
+            topic_name="Другой раздел",
+        )
+
+    def test_subject_and_topic_labels_are_plain_names(self):
+        form = TestStartForm()
+        html = str(form["subject"]) + str(form["topic"])
+        self.assertNotIn("→", html)
+        self.assertIn(f">{self.subject.name}</option>", html)
+        self.assertIn(f">{self.topic.name}</option>", html)
+
+    def test_options_carry_parent_data_attributes(self):
+        form = TestStartForm()
+        subject_html = str(form["subject"])
+        topic_html = str(form["topic"])
+        self.assertIn(f'data-direction="{self.direction.pk}"', subject_html)
+        self.assertIn(f'data-direction="{self.other_direction.pk}"', subject_html)
+        self.assertIn(f'data-subject="{self.subject.pk}"', topic_html)
+        self.assertIn(f'data-subject="{self.other_subject.pk}"', topic_html)

@@ -1,0 +1,36 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Начало</a> &rsaquo;
+  <a href="{% url 'admin:imports_importjob_changelist' %}">Импорт вопросов</a> &rsaquo;
+  Загрузка файла
+</div>
+{% endblock %}
+{% block content %}
+<div id="content-main">
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}{{ form.non_field_errors }}{% endif %}
+    <fieldset class="module aligned">
+      {% for field in form %}
+        <div class="form-row{% if field.errors %} errors{% endif %}">
+          <div>
+            {{ field.label_tag }}
+            {{ field }}
+            {% if field.help_text %}<div class="help">{{ field.help_text|safe }}</div>{% endif %}
+          </div>
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+    </fieldset>
+    <div class="submit-row">
+      <input type="submit" class="default" value="Загрузить и проверить">
+    </div>
+  </form>
+  <p class="help">
+    Поддерживаются файлы XLSX и CSV (до 5 МБ и 1000 строк). Перед импортом файл будет
+    проверен, подтверждение — на следующем шаге. Образец заполнения — в
+    <a href="{% url 'admin:imports_importjob_template' %}">шаблоне XLSX</a>.
+  </p>
+</div>
+{% endblock %}

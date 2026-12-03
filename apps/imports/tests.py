@@ -260,3 +260,100 @@ class ImportViewsTests(TestCase):
         response = self.client.get(reverse("import_upload"))
         self.assertEqual(response.status_code, 302)
         self.assertIn("/admin/login/", response.url)
+
+
+class ImportAdminTests(TestCase):
+    def setUp(self):
+        self.staff = User.objects.create_user(
+            "admin",
+            password="pass12345",
+            is_staff=True,
+        )
+        self.media_root = tempfile.mkdtemp()
+        self.override = override_settings(MEDIA_ROOT=self.media_root)
+        self.override.enable()
+        self.addCleanup(self.override.disable)
+        self.addCleanup(shutil.rmtree, self.media_root, True)
+
+    def _upload(self, content):
+        self.client.force_login(self.staff)
+        upload = SimpleUploadedFile(
+            "questions.csv",
+            content,
+            content_type="text/csv",
+        )
+        return self.client.post(
+            reverse("admin:imports_importjob_upload"), {"file": upload}
+        )
+
+    def test_changelist_shows_upload_entry_points(self):
+        self.client.force_login(self.staff)
+        response = self.client.get(reverse("admin:imports_importjob_changelist"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, reverse("admin:imports_importjob_upload"))
+        self.assertContains(response, reverse("admin:imports_importjob_template"))
+
+    def test_admin_upload_preview_apply_and_result(self):
+        response = self._upload(make_csv([ROW]))
+        self.assertEqual(response.status_code, 302)
+        job = ImportJob.objects.get()
+        self.assertEqual(job.errors, [])
+        self.assertEqual(
+            response.url, reverse("admin:imports_importjob_preview", args=[job.pk])
+        )
+
+        response = self.client.get(
+            reverse("admin:imports_importjob_preview", args=[job.pk])
+        )
+        self.assertContains(response, "Подтвердить импорт")
+
+        response = self.client.post(
+            reverse("admin:imports_importjob_apply", args=[job.pk])
+        )
+        self.assertEqual(response.status_code, 302)
+        job.refresh_from_db()
+        self.assertEqual(job.status, ImportJob.Status.APPLIED)
+        self.assertEqual(job.result["questions"], 1)
+        self.assertEqual(Question.objects.count(), 1)
+
+        response = self.client.get(
+            reverse("admin:imports_importjob_result", args=[job.pk])
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Вопросов")
+
+    def test_admin_apply_blocked_when_file_has_errors(self):
+        bad = list(ROW)
+        bad[4] = ""
+        response = self._upload(make_csv([bad]))
+        self.assertEqual(response.status_code, 302)
+        job = ImportJob.objects.get()
+        self.assertTrue(job.errors)
+
+        response = self.client.get(
+            reverse("admin:imports_importjob_preview", args=[job.pk])
+        )
+        self.assertNotContains(response, "Подтвердить импорт")
+
+        response = self.client.post(
+            reverse("admin:imports_importjob_apply", args=[job.pk])
+        )
+        job.refresh_from_db()
+        self.assertEqual(job.status, ImportJob.Status.PENDING)
+        self.assertEqual(Question.objects.count(), 0)
+
+    def test_admin_template_download(self):
+        self.client.force_login(self.staff)
+        response = self.client.get(reverse("admin:imports_importjob_template"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response["Content-Type"],
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+
+    def test_admin_non_staff_redirected_to_login(self):
+        user = User.objects.create_user("user", password="pass12345")
+        self.client.force_login(user)
+        response = self.client.get(reverse("admin:imports_importjob_changelist"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/admin/login/", response.url)

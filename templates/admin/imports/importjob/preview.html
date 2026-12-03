@@ -1,0 +1,85 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Начало</a> &rsaquo;
+  <a href="{% url 'admin:imports_importjob_changelist' %}">Импорт вопросов</a> &rsaquo;
+  Проверка импорта
+</div>
+{% endblock %}
+{% block extrahead %}{{ block.super }}
+<style>
+  .import-preview table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+  .import-preview th, .import-preview td { border-bottom: 1px solid var(--hairline-color, #ddd); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .import-preview th { background: var(--darkened-bg, #f8f8f8); }
+  .import-preview .row1 { background: var(--body-bg, #fff); }
+  .import-preview .row2 { background: var(--darkened-bg, #f9f9f9); }
+</style>
+{% endblock %}
+{% block content %}
+<div id="content-main" class="import-preview">
+  <p class="quiet">
+    {{ job.original_name }} · загружен {{ job.created_at|date:"d.m.Y H:i" }} · {{ job.user }}
+  </p>
+
+  {% if job.errors %}
+    <p class="errornote">
+      Найдены ошибки: {{ job.errors|length }}. Исправьте файл и загрузите его снова —
+      импорт заблокирован.
+    </p>
+    <table>
+      <thead><tr><th style="width:120px">Строка</th><th>Ошибки</th></tr></thead>
+      <tbody>
+        {% for error in job.errors %}
+          <tr>
+            <td>{{ error.row|default:"—" }}</td>
+            <td>{{ error.errors|join:"; " }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p>
+      <a class="button" href="{% url 'admin:imports_importjob_upload' %}">Загрузить другой файл</a>
+    </p>
+  {% else %}
+    <p>
+      Проверка пройдена. Строк к импорту: <strong>{{ job.rows|length }}</strong>.
+      Отсутствующие направления, предметы и разделы будут созданы автоматически.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Стр.</th>
+          <th>Направление / предмет / раздел</th>
+          <th>Тип</th>
+          <th>Вопрос</th>
+          <th>Вариантов</th>
+          <th>Правильные</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in job.rows|slice:":50" %}
+          <tr class="{% cycle 'row1' 'row2' %}">
+            <td>{{ row.row }}</td>
+            <td>{{ row.direction }} / {{ row.subject }} / <span class="quiet">{{ row.topic }}</span></td>
+            <td>{{ row.answer_type }}</td>
+            <td>{{ row.question|truncatewords:20 }}</td>
+            <td>{{ row.options|length }}</td>
+            <td>{{ row.correct_indices|join:", " }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if job.rows|length > 50 %}
+      <p class="quiet">Показаны первые 50 строк из {{ job.rows|length }}.</p>
+    {% endif %}
+    <form method="post" action="{% url 'admin:imports_importjob_apply' job.pk %}"
+          onsubmit="return confirm('Импортировать {{ job.rows|length }} вопросов?');">
+      {% csrf_token %}
+      <div class="submit-row">
+        <input type="submit" class="default" value="Подтвердить импорт">
+        <a class="closelink" href="{% url 'admin:imports_importjob_upload' %}">Отмена</a>
+      </div>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

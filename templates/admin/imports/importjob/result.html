@@ -1,0 +1,39 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Начало</a> &rsaquo;
+  <a href="{% url 'admin:imports_importjob_changelist' %}">Импорт вопросов</a> &rsaquo;
+  Результат импорта
+</div>
+{% endblock %}
+{% block content %}
+<div id="content-main">
+  {% if job.status == 'applied' %}
+    <p>Применён {{ job.applied_at|date:"d.m.Y H:i" }} пользователем {{ job.user }}.</p>
+    <div class="module">
+      <ul>
+        <li>Вопросов: <strong>{{ job.result.questions|default:0 }}</strong></li>
+        <li>Направлений: <strong>{{ job.result.directions|default:0 }}</strong></li>
+        <li>Предметов: <strong>{{ job.result.subjects|default:0 }}</strong></li>
+        <li>Разделов: <strong>{{ job.result.topics|default:0 }}</strong></li>
+        <li>Тегов: <strong>{{ job.result.tags|default:0 }}</strong></li>
+      </ul>
+    </div>
+    <p>
+      <a class="button" href="{% url 'admin:questions_question_changelist' %}">Открыть вопросы</a>
+      <a class="button" href="{% url 'admin:imports_importjob_upload' %}">Импортировать ещё</a>
+      <a class="button" href="{% url 'admin:imports_importjob_changelist' %}">К списку импортов</a>
+    </p>
+  {% else %}
+    <p class="errornote">Импорт не выполнен. Статус: {{ job.get_status_display }}.</p>
+    {% if job.errors %}
+      {% for error in job.errors %}
+        <p><strong>Строка {{ error.row|default:"—" }}:</strong> {{ error.errors|join:"; " }}</p>
+      {% endfor %}
+    {% endif %}
+    <p>
+      <a class="button" href="{% url 'admin:imports_importjob_upload' %}">Вернуться к загрузке</a>
+    </p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -114,3 +114,36 @@
   </div>
 </div>
 {% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  // Каскадный фильтр каталога: предметы — по направлению, разделы — по предмету.
+  function cascade(parent, child, attr) {
+    if (!parent || !child) return;
+    function apply() {
+      const pid = parent.value;
+      for (const opt of child.options) {
+        if (!opt.value) { opt.hidden = false; continue; }
+        opt.hidden = Boolean(pid) && opt.dataset[attr] !== pid;
+      }
+      if (child.selectedOptions.length && child.selectedOptions[0].hidden) {
+        child.value = "";
+        child.dispatchEvent(new Event("change"));
+      }
+    }
+    parent.addEventListener("change", apply);
+    apply();
+  }
+  cascade(
+    document.getElementById("{{ form.direction.id_for_label }}"),
+    document.getElementById("{{ form.subject.id_for_label }}"),
+    "direction"
+  );
+  cascade(
+    document.getElementById("{{ form.subject.id_for_label }}"),
+    document.getElementById("{{ form.topic.id_for_label }}"),
+    "subject"
+  );
+})();
+</script>
+{% endblock %}
