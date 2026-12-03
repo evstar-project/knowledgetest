@@ -105,7 +105,7 @@ class TestStartForm(forms.Form):
         ).select_related("subject", "subject__direction")
         self.fields["subject"].label_from_instance = lambda obj: obj.name
         self.fields["topic"].label_from_instance = lambda obj: obj.name
-        for name, field in self.fields.items():
+        for _name, field in self.fields.items():
             widget = field.widget
             if isinstance(widget, forms.CheckboxInput):
                 widget.attrs["class"] = "form-check-input"

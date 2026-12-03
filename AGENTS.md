@@ -23,9 +23,10 @@
 
 ## Запуск, сборка и проверка
 
-Разработка и production полностью контейнеризированы (Docker Compose). Локально Django не установлен — работа идёт внутри контейнера.
+Есть два сценария запуска. Основной — **WSL2 + Docker** (Docker Desktop на Windows-хосте, проект лежит в `/mnt/d/Projects/knowledgetest`). Запасной — **venv + SQLite** для машин без Docker (например, CI): без `POSTGRES_HOST` в `.env` settings сами переключаются на SQLite.
 
 ```bash
+# === Основной сценарий: WSL2 + Docker ===
 # Подготовка
 cp .env.example .env   # затем поменять SECRET_KEY и POSTGRES_PASSWORD
 
@@ -40,6 +41,13 @@ docker compose -f docker-compose.prod.yml up --build -d
 # Проверка
 docker compose exec web python manage.py check
 docker compose exec web python manage.py test
+
+# === Запасной сценарий: venv + SQLite (без Docker) ===
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+# .env не создавать или оставить без POSTGRES_HOST — будет SQLite
+python manage.py check
+python manage.py test
 ```
 
 - Приложение: http://localhost:8000/, админка: http://localhost:8000/admin/, health-check: `/health/`.
@@ -79,13 +87,31 @@ URL-маршруты (`config/urls.py`): `admin/`, `accounts/`, `catalog/`, `tes
 - Каждая модель, участвующая в списках, имеет `Meta.ordering`, `__str__` и, где нужно, индексы/UniqueConstraint.
 - Каталог защищён от случайного удаления: `on_delete=models.PROTECT` у справочников (направления/предметы/разделы). Ссылки на вопросы в `TestItem`/`QuestionAttempt` — `SET_NULL` (история тестов хранится в JSON-снимках, поэтому использованные вопросы можно удалять; при удалении ссылка обнуляется), у пользователей — тоже `SET_NULL`.
 
-## Тестирование
+## Тестирование и проверка стиля
 
 - Тесты — стандартные Django `TestCase` в `tests.py` внутри приложений (`accounts`, `imports`, `progress`, `testing`); вспомогательные фабрики — `apps/testing/helpers.py` (`create_catalog`, `create_question`).
 - Запуск: `docker compose exec web python manage.py test` (или локально в venv — settings сами подхватят SQLite при отсутствии `POSTGRES_HOST`).
 - `manage.py check` — обязательная быстрая проверка после изменений настроек/моделей.
+- **Линтер — Ruff** (конфиг `ruff.toml`, только линтинг без форматтера): `ruff check .` — должен проходить без ошибок. Правила: pycodestyle, pyflakes, isort, pyupgrade, bugbear; E501 отключён.
+- **Pre-commit** (`.pre-commit-config.yaml`): ruff + базовые хуки. Установка один раз: `pip install -r requirements-dev.txt && pre-commit install`.
+- **CI — GitLab** (`.gitlab-ci.yml`): джобы `lint` (ruff) и `test` (check + test на SQLite). Активируется автоматически при размещении репозитория в GitLab.
 - `scripts/smoke.py` — прогон ключевых URL под администратором (требует `SMOKE_ADMIN_PASSWORD` в окружении), запускается как `python scripts/smoke.py` внутри контейнера.
 - `scripts/parse_xlsx.py` и `inspect_xlsx.py` — отладка импорта XLSX вне веб-интерфейса.
+
+## Рабочий процесс (git)
+
+- Изменения вносятся через feature-ветки (`feature/...`, `fix/...`), в `main` — через merge request / pull request. Прямые коммиты в `main` не приветствуются.
+- Коммиты — на русском или английском, в повелительном наклонении, первой строкой краткая суть (до 72 символов).
+- Перед коммитом код должен проходить `ruff check .` (pre-commit делает это автоматически).
+- `.env`, `db.sqlite3`, `media/`, `staticfiles/` — в `.gitignore`, коммитить их запрещено.
+
+## Критерий готовности изменения (Definition of Done)
+
+Изменение считается готовым, когда:
+
+1. `python manage.py check` и `python manage.py test` проходят (в Docker или venv — см. сценарии выше).
+2. `ruff check .` — без ошибок.
+3. Если изменились архитектурные соглашения, формат импорта, команды запуска или структура — обновлены этот файл (`AGENTS.md`) и, при необходимости, `README.md` и документация в `docs/`.
 
 ## Безопасность
 
@@ -97,8 +123,9 @@ URL-маршруты (`config/urls.py`): `admin/`, `accounts/`, `catalog/`, `tes
 
 ## Важные ограничения и подводные камни
 
-- Без запущенного Docker Daemon на машине разработчика проверить приложение нельзя (Django локально не установлен; на Windows хосте используется Docker Desktop / WSL2).
+- Основной способ проверки — Docker (WSL2 / Docker Desktop на Windows-хосте); если Docker недоступен, используйте запасной сценарий venv + SQLite (см. «Запуск, сборка и проверка»).
 - Не существует management-команды для выгрузки/регистрации пользователей массово — только `createsuperuser` и Django Admin.
 - `seed_demo` создаёт демо-данные с фиксированным паролем — только для локальной проверки, не для production.
 - При изменении формата импорта синхронно обновляйте: `TEMPLATE_HEADERS` и валидацию в `apps/imports/services.py`, шаблон-генератор `build_template_workbook`, тесты в `apps/imports/tests.py` и документацию `docs/Инструкция по загрузке тестов.md` + `README.md`.
-- В коде нет линтера/форматтера (ruff/black не настроены) — при правках придерживайтесь существующего стиля: двойные кавычки, snake_case, комментарии и docstrings на русском, где они нужны.
+- Стиль кода контролируется Ruff (см. «Тестирование и проверка стиля»); форматтер намеренно не настроен, чтобы не переформатировать существующий код. Придерживайтесь текущего стиля: двойные кавычки, snake_case, комментарии и docstrings на русском, где они нужны.
+- `docs/dialog/*` и `docs/Доступ в локальной сети.md` — личные заметки автора (диалоги проектирования, настройка домашней сети с конкретным IP). Это не руководство для разработки; не опирайтесь на них и не считайте частью документации проекта.

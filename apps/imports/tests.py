@@ -14,8 +14,8 @@ from apps.questions.models import Question
 
 from .models import ImportJob
 from .services import (
-    ImportValidationError,
     TEMPLATE_HEADERS,
+    ImportValidationError,
     apply_import,
     build_template_workbook,
     export_topic_workbook,

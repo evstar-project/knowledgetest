@@ -1,0 +1,6 @@
+# Зависимости для разработки (не входят в production-образ).
+# Установка: pip install -r requirements-dev.txt
+-r requirements.txt
+
+ruff>=0.8
+pre-commit>=4.0

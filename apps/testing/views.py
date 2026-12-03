@@ -191,7 +191,7 @@ def test_run(request, session_id):
                     f"{reverse('test_run', args=[session.pk])}?position={position}"
                 )
             try:
-                answered_item = save_answer(session, item, selected)
+                save_answer(session, item, selected)
             except ValueError as exc:
                 messages.error(request, str(exc))
             else:
