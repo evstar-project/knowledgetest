@@ -40,7 +40,7 @@
         </div>
 
         {% with parts=item.snapshot.text|question_parts %}
-        <div class="mb-3">
+        <div class="question-pair mb-3">
           <div class="question-text"><i class="bi bi-question-circle-fill text-primary me-2"></i>{{ parts.main }}</div>
           {% if parts.translation %}
             <div class="question-translation">{{ parts.translation }}</div>
@@ -56,14 +56,6 @@
           <div class="mb-3">
             <img class="img-fluid rounded border" src="{{ item.snapshot.image }}" alt="Иллюстрация к вопросу">
           </div>
-        {% endif %}
-
-        {% if is_learning and item.is_answered %}
-          {% if item.is_correct %}
-            <div class="alert alert-success"><i class="bi bi-check-circle me-1"></i>Верно!</div>
-          {% else %}
-            <div class="alert alert-danger"><i class="bi bi-x-circle me-1"></i>Ответ неверный.</div>
-          {% endif %}
         {% endif %}
 
         {% if is_learning and item.is_answered %}

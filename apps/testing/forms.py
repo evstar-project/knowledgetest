@@ -88,7 +88,7 @@ class TestStartForm(forms.Form):
     allow_back = forms.BooleanField(
         label="Разрешить возврат к предыдущим вопросам",
         required=False,
-        initial=True,
+        initial=False,
     )
 
     def __init__(self, *args, **kwargs):

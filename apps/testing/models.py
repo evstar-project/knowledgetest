@@ -136,6 +136,17 @@ class TestSession(models.Model):
         return "Весь каталог"
 
     @property
+    def scope_name(self):
+        """Название области без цепочки родителей (только раздел/предмет/направление)."""
+        if self.topic_id:
+            return self.topic.name
+        if self.subject_id:
+            return self.subject.name
+        if self.direction_id:
+            return self.direction.name
+        return "Весь каталог"
+
+    @property
     def answered_items(self):
         return self.items.exclude(answered_at=None)
 

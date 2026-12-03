@@ -69,7 +69,7 @@
       {% for session in stats.active_sessions %}
         <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div>
-            <div class="fw-semibold">{{ session.get_mode_display }} — {{ session.scope_label }}</div>
+            <div class="fw-semibold">{{ session.get_mode_display }}: {{ session.scope_label }}</div>
             <div class="text-secondary small">Начат {{ session.started_at|date:"d.m.Y H:i" }} · отвечено {{ session.answered_count }} из {{ session.total_questions }}</div>
           </div>
           <div class="d-flex gap-2">

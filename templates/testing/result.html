@@ -16,7 +16,7 @@
         <div class="text-secondary">Итоговый результат</div>
       </div>
       <div class="col-md-8">
-        <h1 class="h3 mb-1">{{ session.get_mode_display }} — {{ session.scope_label }}</h1>
+        <h1 class="h3 mb-1">{{ session.scope_name }}</h1>
         <p class="text-secondary mb-3">Завершён {{ session.finished_at|date:"d.m.Y H:i" }}</p>
         <div class="row g-2 text-center">
           <div class="col-4">
@@ -69,7 +69,7 @@
         </div>
 
         {% with parts=item.snapshot.text|question_parts %}
-        <div class="mb-3">
+        <div class="question-pair mb-3">
           <div class="question-text"><i class="bi bi-question-circle-fill text-primary me-2"></i>{{ parts.main }}</div>
           {% if parts.translation %}
             <div class="question-translation">{{ parts.translation }}</div>

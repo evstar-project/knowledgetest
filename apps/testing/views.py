@@ -196,10 +196,6 @@ def test_run(request, session_id):
                 messages.error(request, str(exc))
             else:
                 if session.mode == TestSession.Mode.LEARNING:
-                    messages.success(
-                        request,
-                        "Верно!" if answered_item.is_correct else "Ответ неверный.",
-                    )
                     return redirect(
                         f"{reverse('test_run', args=[session.pk])}?position={position}"
                     )

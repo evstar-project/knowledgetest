@@ -68,6 +68,19 @@ main {
   color: #343a40;
 }
 
+/* Общий отступ для текста вопроса и перевода: иконка вынесена из потока,
+   чтобы перевод начинался ровно под первой буквой основного текста. */
+.question-pair {
+  position: relative;
+  padding-left: 1.75rem;
+}
+
+.question-pair .bi-question-circle-fill {
+  position: absolute;
+  left: 0;
+  top: 0.2rem;
+}
+
 .tag-badge {
   background-color: #d8f3df;
   color: #1f7a3d;
