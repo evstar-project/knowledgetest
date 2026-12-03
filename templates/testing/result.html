@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load testing_extras %}
 {% block title %}Результат теста — KnowledgeTest{% endblock %}
 {% block content %}
 {% if session.status == 'abandoned' %}
@@ -67,7 +68,14 @@
           {% endif %}
         </div>
 
-        <div class="question-text mb-3">{{ item.snapshot.text }}</div>
+        {% with parts=item.snapshot.text|question_parts %}
+        <div class="mb-3">
+          <div class="question-text"><i class="bi bi-question-circle-fill text-primary me-2"></i>{{ parts.main }}</div>
+          {% if parts.translation %}
+            <div class="question-translation">{{ parts.translation }}</div>
+          {% endif %}
+        </div>
+        {% endwith %}
         {% if item.snapshot.code %}<pre class="code-block mb-3"><code>{{ item.snapshot.code }}</code></pre>{% endif %}
         {% if item.snapshot.image %}<div class="mb-3"><img class="img-fluid rounded border" src="{{ item.snapshot.image }}" alt="Иллюстрация к вопросу"></div>{% endif %}
 

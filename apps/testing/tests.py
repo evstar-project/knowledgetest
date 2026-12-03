@@ -343,3 +343,37 @@ class TestStartFormTests(TestCase):
         self.assertIn(f'data-direction="{self.other_direction.pk}"', subject_html)
         self.assertIn(f'data-subject="{self.subject.pk}"', topic_html)
         self.assertIn(f'data-subject="{self.other_subject.pk}"', topic_html)
+
+
+class QuestionPartsFilterTests(TestCase):
+    """Фильтр question_parts: отделение перевода в квадратных скобках."""
+
+    def setUp(self):
+        from .templatetags.testing_extras import question_parts
+
+        self.filter = question_parts
+
+    def test_translation_on_new_line(self):
+        parts = self.filter("Что такое регрессионное тестирование?\n[What is regression testing?]")
+        self.assertEqual(parts["main"], "Что такое регрессионное тестирование?")
+        self.assertEqual(parts["translation"], "[What is regression testing?]")
+
+    def test_translation_inline(self):
+        parts = self.filter("Вопрос [Some question?]")
+        self.assertEqual(parts["main"], "Вопрос")
+        self.assertEqual(parts["translation"], "[Some question?]")
+
+    def test_text_without_translation(self):
+        parts = self.filter("Обычный вопрос без перевода")
+        self.assertEqual(parts["main"], "Обычный вопрос без перевода")
+        self.assertEqual(parts["translation"], "")
+
+    def test_brackets_not_at_the_end_stay_in_main_text(self):
+        parts = self.filter("Что выведет print(len([1, 2, 3]))?")
+        self.assertEqual(parts["translation"], "")
+        self.assertIn("[1, 2, 3]", parts["main"])
+
+    def test_empty_text(self):
+        parts = self.filter("")
+        self.assertEqual(parts["main"], "")
+        self.assertEqual(parts["translation"], "")

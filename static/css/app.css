@@ -62,6 +62,18 @@ main {
   line-height: 1.55;
 }
 
+.question-translation {
+  font-size: 1.05rem;
+  line-height: 1.5;
+  color: #343a40;
+}
+
+.tag-badge {
+  background-color: #d8f3df;
+  color: #1f7a3d;
+  font-weight: 600;
+}
+
 .option-card {
   border: 1px solid var(--kt-border);
   border-radius: 0.75rem;
@@ -125,5 +137,8 @@ main {
   }
   .question-text {
     font-size: 1.05rem;
+  }
+  .question-translation {
+    font-size: 0.95rem;
   }
 }

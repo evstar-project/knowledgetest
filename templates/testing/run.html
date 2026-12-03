@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load testing_extras %}
 {% block title %}Вопрос {{ position }} из {{ total }} — KnowledgeTest{% endblock %}
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
@@ -33,12 +34,19 @@
           <span class="badge badge-soft">{{ question.get_answer_type_display }}</span>
           {% if item.snapshot.tags %}
             <div class="d-flex flex-wrap gap-1">
-              {% for tag in item.snapshot.tags %}<span class="badge text-bg-light border">{{ tag }}</span>{% endfor %}
+              {% for tag in item.snapshot.tags %}<span class="badge tag-badge">#{{ tag }}</span>{% endfor %}
             </div>
           {% endif %}
         </div>
 
-        <div class="question-text mb-3">{{ item.snapshot.text }}</div>
+        {% with parts=item.snapshot.text|question_parts %}
+        <div class="mb-3">
+          <div class="question-text"><i class="bi bi-question-circle-fill text-primary me-2"></i>{{ parts.main }}</div>
+          {% if parts.translation %}
+            <div class="question-translation">{{ parts.translation }}</div>
+          {% endif %}
+        </div>
+        {% endwith %}
 
         {% if item.snapshot.code %}
           <pre class="code-block mb-3"><code>{{ item.snapshot.code }}</code></pre>
